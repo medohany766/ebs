@@ -1,0 +1,17 @@
+<svg width="640" height="360" viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">
+  <rect width="640" height="360" fill="#202b60" />
+  <rect x="20" y="20" width="600" height="320" rx="24" fill="#4d7134" opacity="0.25" />
+  <text
+    x="50%"
+    y="50%"
+    fill="#f4f2dc"
+    font-size="32"
+    font-weight="600"
+    font-family="Helvetica, Arial, sans-serif"
+    text-anchor="middle"
+    dominant-baseline="middle"
+  >
+    Executive Programme
+  </text>
+</svg>
+
