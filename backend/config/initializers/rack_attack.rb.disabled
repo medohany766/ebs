@@ -1,0 +1,51 @@
+# Rate limiting with Rack::Attack
+class Rack::Attack
+  ### Configure Cache ###
+  # Use Rails.cache for the Rack::Attack cache
+  # Rack::Attack uses Rails.cache by default, no need to configure separately
+
+  ### Throttle Login Attempts per Email ###
+  # Limit login attempts for a given email to 5 requests per minute
+  throttle('logins/email', limit: 5, period: 60) do |req|
+    if req.path == '/api/auth/login' && req.post?
+      # Normalize email
+      req.params['email'].to_s.downcase.gsub(/\s+/, "") if req.params['email'].present?
+    end
+  end
+
+  ### Throttle Login Attempts per IP ###
+  # Limit login attempts per IP to 10 requests per minute
+  throttle('logins/ip', limit: 10, period: 60) do |req|
+    req.ip if req.path == '/api/auth/login' && req.post?
+  end
+
+  ### Throttle Password Reset Requests ###
+  # Limit password reset requests to 3 per hour per email
+  throttle('password_resets/email', limit: 3, period: 3600) do |req|
+    if req.path == '/api/password_resets' && req.post?
+      req.params['email'].to_s.downcase.gsub(/\s+/, "") if req.params['email'].present?
+    end
+  end
+
+  ### Throttle API Requests ###
+  # General API rate limiting: 300 requests per 5 minutes per IP
+  throttle('req/ip', limit: 300, period: 5.minutes) do |req|
+    req.ip unless req.path.start_with?('/up') # Exclude health check endpoint
+  end
+
+  ### Custom Response ###
+  # Customize the response when rate limit is exceeded
+  self.throttled_responder = lambda do |env|
+    match_data = env['rack.attack.match_data']
+    now = match_data[:epoch_time]
+
+    headers = {
+      'Content-Type' => 'application/json',
+      'X-RateLimit-Limit' => match_data[:limit].to_s,
+      'X-RateLimit-Remaining' => '0',
+      'X-RateLimit-Reset' => (now + (match_data[:period] - now % match_data[:period])).to_s
+    }
+
+    [ 429, headers, [{ error: 'Too many requests. Please try again later.' }.to_json]]
+  end
+end
